@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>CuCuPro KaRa — Phòng Hát VIP</title>
+  <style>
+    :root {
+      --bg-deep: #06070d;
+      --bg-panel: rgba(16, 19, 32, 0.86);
+      --gold: #f6c453;
+      --gold-bright: #ffe08a;
+      --gold-dim: rgba(246, 196, 83, 0.30);
+      --purple: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Ambient VIP Stage Background */
+    .stage-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 65% 55% at 15% 10%, rgba(139, 92, 246, 0.24), transparent 60%),
+        radial-gradient(ellipse 55% 50% at 85% 15%, rgba(246, 196, 83, 0.18), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 50% 95%, rgba(34, 211, 238, 0.12), transparent 65%),
+        linear-gradient(160deg, #070811 0%, #0d0c1d 50%, #06080f 100%);
+    }
+
+    /* =====================================================================
+       1. CINEMATIC STARTUP SPLASH SCREEN
+       ===================================================================== */
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 90;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(246, 196, 83, 0.20), transparent 55%),
+        radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.18), transparent 50%),
+        linear-gradient(165deg, #05060c 0%, #0e0d1f 55%, #05060b 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    #splash-screen.fade-out {
+      opacity: 0; transform: scale(1.03); pointer-events: none;
+    }
+    .splash-logo {
+      width: 104px; height: 104px; border-radius: 28px;
+      background: linear-gradient(135deg, #ffe08a 0%, #f6c453 45%, #d97706 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 52px; color: #111;
+      box-shadow: 0 0 54px rgba(246, 196, 83, 0.55), inset 0 2px 10px rgba(255,255,255,0.6);
+      animation: splashPop 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+    }
+    .splash-title {
+      font-size: 52px; font-weight: 900; letter-spacing: 1.5px;
+      background: linear-gradient(90deg, #fff9e6 0%, #ffe08a 35%, #f6c453 70%, #fff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 26px rgba(246, 196, 83, 0.4));
+      animation: splashTextIn 0.9s ease 0.12s both;
+    }
+    .splash-sub {
+      font-size: 14px; font-weight: 800; letter-spacing: 4px;
+      color: var(--gold); text-transform: uppercase;
+      animation: splashTextIn 0.9s ease 0.25s both;
+    }
+    .splash-bar-wrap {
+      margin-top: 12px; width: 280px; height: 5px; border-radius: 999px;
+      background: rgba(255,255,255,0.1); overflow: hidden;
+    }
+    .splash-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+      box-shadow: 0 0 12px var(--gold);
+      animation: splashLoad 2.0s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+    }
+    .splash-status {
+      font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: 0.4px;
+    }
+    @keyframes splashPop {
+      from { opacity: 0; transform: scale(0.75); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes splashTextIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes splashLoad {
+      0% { width: 0%; }
+      60% { width: 78%; }
+      100% { width: 100%; }
+    }
+
+    /* =====================================================================
+       2. POST-LOAD PURE VIP WELCOME DISPLAY
+       ===================================================================== */
+    #welcome-screen {
+      position: fixed; inset: 0; z-index: 15;
+      display: flex; flex-direction: column;
+      padding: 20px 32px 24px;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #welcome-screen.hidden {
+      opacity: 0; pointer-events: none; transform: scale(1.02);
+    }
+
+    /* Floating Corner Clock (replaces top dashboard bar) */
+    .floating-clock {
+      position: fixed; top: 28px; right: 38px; z-index: 20;
+      font-size: clamp(22px, 2vw, 34px); font-weight: 800; letter-spacing: 1px; color: #f8fafc;
+      background: rgba(12, 15, 26, 0.58);
+      border: 1px solid var(--gold-dim);
+      padding: 8px 20px; border-radius: 999px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .welcome-slogan {
+      font-size: clamp(19px, 1.55vw, 26px); font-weight: 800; color: var(--gold-bright);
+      margin-bottom: 14px; letter-spacing: 0.3px;
+      text-shadow: 0 2px 12px rgba(246, 196, 83, 0.25);
+    }
+
+    /* Centerpiece Luxury Welcome Stage */
+    .welcome-stage {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 16px 0; position: relative;
+    }
+    .welcome-card {
+      position: relative; width: min(86vw, 1340px);
+      background: linear-gradient(145deg, rgba(14, 17, 32, 0.72), rgba(9, 11, 22, 0.80));
+      border: 1px solid rgba(246, 196, 83, 0.36);
+      border-radius: 28px;
+      padding: clamp(34px, 3.6vw, 58px) clamp(38px, 4.2vw, 66px);
+      display: grid; grid-template-columns: 1.35fr auto; gap: clamp(34px, 4vw, 64px); align-items: center;
+      backdrop-filter: blur(22px);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), 0 0 80px rgba(246, 196, 83, 0.14), inset 0 1px 0 rgba(255,255,255,0.08);
+      animation: cardHalo 6s ease-in-out infinite;
+    }
+    @keyframes cardHalo {
+      0%, 100% { box-shadow: 0 24px 70px rgba(0,0,0,0.72), 0 0 55px rgba(246,196,83,0.12), inset 0 1px 0 rgba(255,255,255,0.08); }
+      50% { box-shadow: 0 24px 70px rgba(0,0,0,0.72), 0 0 85px rgba(139,92,246,0.22), inset 0 1px 0 rgba(246,196,83,0.22); }
+    }
+    .welcome-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(246, 196, 83, 0.15); border: 1px solid var(--gold-dim);
+      color: var(--gold-bright); font-size: clamp(12px, 1vw, 16px); font-weight: 900; letter-spacing: 1.5px;
+      margin-bottom: 18px;
+    }
+    .welcome-heading {
+      font-size: clamp(28px, 2.4vw, 42px); font-weight: 700; color: #e2e8f0; line-height: 1.2;
+    }
+    .welcome-brand {
+      position: relative; display: inline-block; overflow: hidden;
+      font-size: clamp(48px, 4.4vw, 76px); font-weight: 900; letter-spacing: 0.8px; line-height: 1.12;
+      margin: 6px 0 18px;
+      background: linear-gradient(90deg, #fffdf5 0%, #ffe08a 35%, #f6c453 60%, #fff6d1 80%, #d97706 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 22px rgba(246, 196, 83, 0.34));
+      animation: brandShimmer 5.5s linear infinite;
+    }
+    @keyframes brandShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+    .welcome-desc {
+      font-size: clamp(16px, 1.25vw, 22px); color: #cbd5e1; line-height: 1.6; max-width: 620px;
+    }
+    .welcome-desc b { color: var(--gold-bright); }
+
+    /* Subtle Ambient Equalizer Bars */
+    .ambient-eq {
+      display: flex; align-items: flex-end; gap: 6px; height: 28px; margin-top: 26px;
+    }
+    .ambient-eq span {
+      width: 5px; border-radius: 3px;
+      background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+      opacity: 0.78;
+      animation: eqDance 1.3s ease-in-out infinite;
+    }
+    .ambient-eq span:nth-child(1) { height: 14px; animation-delay: 0.0s; }
+    .ambient-eq span:nth-child(2) { height: 26px; animation-delay: 0.15s; }
+    .ambient-eq span:nth-child(3) { height: 18px; animation-delay: 0.30s; }
+    .ambient-eq span:nth-child(4) { height: 28px; animation-delay: 0.45s; }
+    .ambient-eq span:nth-child(5) { height: 16px; animation-delay: 0.60s; }
+    .ambient-eq span:nth-child(6) { height: 24px; animation-delay: 0.75s; }
+    .ambient-eq span:nth-child(7) { height: 12px; animation-delay: 0.90s; }
+    @keyframes eqDance {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.55; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Right Large QR Card with Viewfinder Corners + Laser Scan Line */
+    .qr-stage {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--gold-dim);
+      border-radius: 22px; padding: 20px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    }
+    .qr-frame {
+      position: relative; background: #ffffff; padding: 13px; border-radius: 16px;
+      box-shadow: 0 0 32px rgba(246, 196, 83, 0.32); overflow: hidden;
+    }
+    .qr-frame img { width: clamp(210px, 18vw, 300px); height: clamp(210px, 18vw, 300px); display: block; border-radius: 6px; }
+    .qr-scan-line {
+      position: absolute; left: 10px; right: 10px; height: 3px; border-radius: 99px;
+      background: linear-gradient(90deg, transparent, #f6c453, #ffffff, #f6c453, transparent);
+      box-shadow: 0 0 12px rgba(246, 196, 83, 0.95);
+      opacity: 0.78; pointer-events: none;
+      animation: qrLaser 3.4s ease-in-out infinite;
+    }
+    @keyframes qrLaser {
+      0%, 100% { top: 14px; opacity: 0.25; }
+      50% { top: calc(100% - 17px); opacity: 0.85; }
+    }
+    .qr-corner {
+      position: absolute; width: 16px; height: 16px; border: 3px solid var(--gold); pointer-events: none;
+    }
+    .qr-corner.tl { top: 5px; left: 5px; border-right: none; border-bottom: none; border-top-left-radius: 8px; }
+    .qr-corner.tr { top: 5px; right: 5px; border-left: none; border-bottom: none; border-top-right-radius: 8px; }
+    .qr-corner.bl { bottom: 5px; left: 5px; border-right: none; border-top: none; border-bottom-left-radius: 8px; }
+    .qr-corner.br { bottom: 5px; right: 5px; border-left: none; border-top: none; border-bottom-right-radius: 8px; }
+    .qr-caption {
+      font-size: clamp(13px, 1.05vw, 17px); font-weight: 800; color: var(--gold-bright); letter-spacing: 0.4px;
+    }
+    .qr-url {
+      font-size: clamp(12px, 0.95vw, 15px); color: var(--muted); font-weight: 600; word-break: break-all; text-align: center;
+    }
+
+    /* Animated Stage Canvas */
+    #stage-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 2; pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    #stage-canvas.hidden { opacity: 0; }
+
+    /* =====================================================================
+       3. FULL-SCREEN YOUTUBE PLAYER & OVERLAYS
+       ===================================================================== */
+    #player-layer {
+      position: fixed; inset: 0; z-index: 5; background: #000;
+      opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+    }
+    #player-layer.active { opacity: 1; pointer-events: auto; }
+    #yt-player, #player-layer iframe { width: 100%; height: 100%; border: none; display: block; }
+
+    /* Autoplay Unlock Overlay (PC Chrome preview only) */
+    #autoplay-unlock {
+      position: fixed; inset: 0; z-index: 32;
+      background: rgba(6, 7, 13, 0.72); backdrop-filter: blur(6px);
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      cursor: pointer;
+    }
+    #autoplay-unlock.show { display: flex; }
+    .unlock-btn {
+      padding: 16px 34px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, var(--gold), #d98218);
+      color: #111; font-size: 20px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 0 36px rgba(246, 196, 83, 0.55);
+    }
+    .unlock-hint { font-size: 13.5px; color: #e2e8f0; text-align: center; max-width: 520px; }
+
+    /* Top Ticker while Playing */
+    #top-ticker {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 25;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 14px clamp(24px, 2.4vw, 44px);
+      background: linear-gradient(180deg, rgba(6,7,13,0.92) 0%, rgba(6,7,13,0.45) 75%, transparent 100%);
+      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    }
+    #top-ticker.visible { opacity: 1; }
+    .ticker-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tk-badge {
+      padding: 5px 13px; border-radius: 999px; font-size: clamp(12px, 0.95vw, 15px); font-weight: 900;
+      letter-spacing: 0.6px; flex-shrink: 0;
+    }
+    .tk-badge.now { background: linear-gradient(90deg, var(--gold), #e59a1a); color: #111; }
+    .tk-badge.next { background: rgba(139, 92, 246, 0.85); color: #fff; }
+    .tk-song {
+      font-size: clamp(18px, 1.45vw, 26px); font-weight: 800; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+    }
+    .tk-count {
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(12,15,26,0.8); border: 1px solid var(--gold-dim);
+      color: var(--gold-bright); font-size: clamp(13px, 1.05vw, 18px); font-weight: 800; flex-shrink: 0;
+    }
+
+    /* 38px+ VIP Greeting Marquee */
+    #marquee-bar {
+      position: fixed; top: clamp(64px, 5.4vw, 86px); left: 0; right: 0; z-index: 28;
+      background: linear-gradient(90deg, rgba(10, 12, 22, 0.75), rgba(36, 24, 52, 0.88), rgba(10, 12, 22, 0.75));
+      border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
+      padding: 12px 0; overflow: hidden; display: none;
+    }
+    #marquee-bar.show { display: block; }
+    #marquee-text {
+      display: inline-block; white-space: nowrap; padding-left: 100%;
+      font-size: clamp(36px, 3vw, 54px); font-weight: 900; color: var(--gold-bright);
+      text-shadow: 0 4px 18px rgba(0,0,0,0.95), 0 0 22px rgba(246,196,83,0.65);
+      animation: ktvMarquee 16s linear forwards;
+    }
+    @keyframes ktvMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Corner Mini QR while Playing — Top Right (QR only, ultra-clean) */
+    #corner-qr {
+      position: fixed; right: clamp(18px, 1.8vw, 32px); top: clamp(60px, 5.2vw, 84px); z-index: 26;
+      background: rgba(10, 12, 22, 0.86);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px; padding: 6px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+      display: none;
+    }
+    #corner-qr.visible { display: block; }
+    #corner-qr img { width: clamp(92px, 7.2vw, 130px); height: clamp(92px, 7.2vw, 130px); background: #fff; padding: 4px; border-radius: 8px; display: block; }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed; left: 24px; bottom: 28px; z-index: 40;
+      background: rgba(14, 18, 32, 0.94);
+      border: 1px solid var(--gold);
+      border-left: 4px solid var(--gold);
+      color: #fff; padding: 11px 18px; border-radius: 12px;
+      font-size: 14px; font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      opacity: 0; transform: translateY(14px);
+      transition: all 0.25s ease; pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Bold Cinematic VIP KTV Stage Cheer Overlay */
+    #reaction-layer {
+      position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden;
+    }
+    .stage-rim-glow {
+      position: fixed; inset: 0;
+      box-shadow: inset 0 0 110px rgba(246, 196, 83, 0.58), inset 0 0 42px rgba(139, 92, 246, 0.35);
+      animation: stagePulse 3.0s ease forwards;
+    }
+    .stage-orb {
+      position: fixed; bottom: -24px; border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #ffe08a 40%, rgba(246, 196, 83, 0.85) 75%, transparent 100%);
+      box-shadow: 0 0 20px rgba(255, 224, 138, 0.95), 0 0 40px rgba(246, 196, 83, 0.65);
+      animation: fountainRise 3.2s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+    }
+    .stage-star {
+      position: fixed; bottom: -32px;
+      color: #ffe599;
+      text-shadow: 0 0 16px #f6c453, 0 0 32px rgba(246, 196, 83, 0.9);
+      animation: fountainRise 3.4s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+    }
+    .vip-cheer-banner {
+      position: fixed; left: 50%; top: clamp(72px, 6vw, 96px); transform: translateX(-50%);
+      background: linear-gradient(135deg, rgba(16, 14, 28, 0.94), rgba(32, 24, 46, 0.94));
+      border: 2px solid var(--gold);
+      border-radius: 18px; padding: 12px 28px; text-align: center;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75), 0 0 36px rgba(246, 196, 83, 0.45);
+      overflow: hidden;
+      animation: bannerStageIn 3.4s ease forwards;
+    }
+    .vip-cheer-banner::after {
+      content: ""; position: absolute; top: 0; left: -80%; width: 60%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      animation: goldSweep 1.6s ease 0.25s 1 forwards;
+    }
+    .vip-cheer-main {
+      font-size: clamp(22px, 2vw, 34px); font-weight: 900; letter-spacing: 0.8px;
+      color: var(--gold-bright);
+      text-shadow: 0 2px 14px rgba(246, 196, 83, 0.55);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .vip-cheer-sub {
+      margin-top: 3px; font-size: 13px; font-weight: 700; color: #e2e8f0; letter-spacing: 0.4px;
+    }
+    @keyframes fountainRise {
+      0% { transform: translateY(0) scale(0.5); opacity: 0; }
+      14% { opacity: 1; transform: translateY(-90px) scale(1.1); }
+      75% { opacity: 0.95; }
+      100% { transform: translateY(-82vh) scale(0.65) rotate(25deg); opacity: 0; }
+    }
+    @keyframes stagePulse {
+      0% { opacity: 0; }
+      15% { opacity: 1; }
+      65% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+    @keyframes bannerStageIn {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.86); }
+      12%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -12px) scale(0.95); }
+    }
+    @keyframes goldSweep {
+      0% { left: -80%; }
+      100% { left: 130%; }
+    }
+
+    /* VIP Score Celebration Overlay */
+    #score-overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: radial-gradient(circle at center, rgba(30, 18, 56, 0.92), rgba(5, 6, 12, 0.96));
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 12px;
+    }
+    #score-overlay.show { display: flex; animation: popIn 0.35s ease; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+    .score-crown { font-size: 56px; filter: drop-shadow(0 0 22px rgba(246,196,83,0.7)); }
+    .score-label { font-size: 18px; font-weight: 800; letter-spacing: 3px; color: var(--gold-bright); }
+    .score-num {
+      font-size: 128px; font-weight: 900; line-height: 1;
+      background: linear-gradient(180deg, #fff7d6 0%, #f6c453 55%, #d97706 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 10px 28px rgba(246,196,83,0.5));
+    }
+    .score-comment { font-size: 26px; font-weight: 800; color: #fff; }
+    .score-next { margin-top: 10px; font-size: 14px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="stage-bg"></div>
+  <canvas id="stage-canvas"></canvas>
+
+  <!-- 1. STARTUP SPLASH SCREEN -->
+  <div id="splash-screen">
+    <div class="splash-logo">🎤</div>
+    <div class="splash-title">CuCuPro KaRa</div>
+    <div class="splash-sub">PHỤC VỤ CHUYÊN NGHIỆP GIỌNG CA NGƯỜI QUẢNG BÌNH</div>
+    <div class="splash-bar-wrap"><div class="splash-bar-fill"></div></div>
+    <div class="splash-status">Đang khởi tạo hệ thống phòng hát...</div>
+  </div>
+
+  <!-- Fullscreen YouTube Player -->
+  <div id="player-layer">
+    <div id="yt-player"></div>
+  </div>
+
+  <!-- Autoplay Unlock Prompt (PC Chrome preview only) -->
+  <div id="autoplay-unlock" onclick="unlockAndPlay()">
+    <button class="unlock-btn">▶ BẤM 1 LẦN ĐỂ PHÁT VIDEO & ÂM THANH</button>
+    <div class="unlock-hint">Trình duyệt Chrome trên máy tính yêu cầu bấm chuột 1 lần đầu tiên để cho phép tự phát tiếng. (Khi đóng gói APK lên TV sẽ tự phát luôn không cần bấm!)</div>
+  </div>
+
+  <!-- Top Ticker while Playing -->
+  <div id="top-ticker">
+    <div class="ticker-group">
+      <span class="tk-badge now">🎤 ĐANG HÁT</span>
+      <span class="tk-song" id="tk-now">---</span>
+    </div>
+    <div class="ticker-group">
+      <span class="tk-badge next">⏭ TIẾP THEO</span>
+      <span class="tk-song" id="tk-next">Quét QR chọn bài tiếp...</span>
+    </div>
+    <span class="tk-count" id="tk-count">📋 0 bài chờ</span>
+  </div>
+
+  <!-- 38px VIP Marquee Banner -->
+  <div id="marquee-bar"><span id="marquee-text"></span></div>
+
+  <!-- Corner Mini QR while Playing -->
+  <div id="corner-qr">
+    <img id="corner-qr-img" src="" alt="QR" />
+  </div>
+
+  <!-- 2. POST-LOAD PURE VIP WELCOME DISPLAY -->
+  <div id="welcome-screen">
+    <div id="tv-clock" class="floating-clock">--:--</div>
+
+    <main class="welcome-stage">
+      <div class="welcome-card">
+        <div>
+          <div class="welcome-badge">✨ HỆ THỐNG KARAOKE PHÒNG HÁT VIP</div>
+          <div class="welcome-heading">Chào Mừng Đến Với</div>
+          <div class="welcome-brand">CuCuPro KaRa</div>
+          <div class="welcome-slogan">CuCuPro KaRa — Phục vụ chuyên nghiệp giọng ca người Quảng Bình</div>
+          <p class="welcome-desc">
+            Mở <b>Camera</b> hoặc <b>Zalo</b> trên điện thoại quét mã QR bên cạnh để chọn bài hát Karaoke chất lượng cao và điều khiển trực tiếp — <b>không cần cài thêm ứng dụng</b>.
+          </p>
+          <div class="ambient-eq" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <button id="lg-tv-activate-btn" onclick="activateSmartTvSession()" style="margin-top:16px;padding:11px 22px;border-radius:999px;border:1px solid var(--gold);background:rgba(246,196,83,0.16);color:var(--gold-bright);font-size:14px;font-weight:800;cursor:pointer;letter-spacing:0.3px;">
+            🔊 Bấm OK / Chạm màn hình để bật Toàn Màn Hình &amp; Âm Thanh (LG TV)
+          </button>
+        </div>
+
+        <div class="qr-stage">
+          <div class="qr-frame">
+            <img id="home-qr-img" src="" alt="Mã QR Chọn Bài CuCuPro KaRa" />
+            <div class="qr-scan-line"></div>
+            <span class="qr-corner tl"></span><span class="qr-corner tr"></span>
+            <span class="qr-corner bl"></span><span class="qr-corner br"></span>
+          </div>
+          <div class="qr-caption">📱 QUÉT MÃ QR CHỌN BÀI</div>
+          <div class="qr-url" id="home-qr-url">Đang lấy địa chỉ kết nối...</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- VIP Toast -->
+  <div id="toast"></div>
+
+  <!-- Bold Cinematic VIP Stage Cheer Overlay -->
+  <div id="reaction-layer"></div>
+
+  <!-- VIP Score Celebration Overlay -->
+  <div id="score-overlay">
+    <div class="score-crown">👑</div>
+    <div class="score-label">CHẤM ĐIỂM CUCUPRO KARA VIP</div>
+    <div class="score-num" id="score-num">98</div>
+    <div class="score-comment" id="score-comment">GIỌNG CA VÀNG! HÁT QUÁ ĐỈNH!</div>
+    <div class="score-next" id="score-next">Chuẩn bị chuyển sang bài tiếp theo...</div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    let ytPlayer = null;
+    let ytReady = false;
+    let currentVideoId = null;
+    let lastCommandSeq = 0;
+    let lastEventText = "";
+    let lastMarqueeSeq = 0;
+    let lastReactionSeq = 0;
+    let errorRetryCount = 0;
+    let errorHandlingVideoId = null;
+    let latestState = null;
+    let toastTimer = null;
+    let scoreTimer = null;
+    let autoplayWatchdog = null;
+
+    const SCORE_COMMENTS = [
+      "GIỌNG CA VÀNG! HÁT QUÁ ĐỈNH!",
+      "TUYỆT VỜI! CHUẨN CA SĨ CHUYÊN NGHIỆP!",
+      "XUẤT SẮC! CẢ PHÒNG VỖ TAY RẦN RẦN!",
+      "NGỌT LỊM! ĐÚNG CHẤT PHÒNG HÁT VIP!",
+      "QUÁ BAY BỔNG! THÊM BÀI NỮA ĐI NÀO!"
+    ];
+
+    function updateClock() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      document.getElementById('tv-clock').textContent = `${hh}:${mm}`;
+    }
+    setInterval(updateClock, 5000);
+    updateClock();
+
+    // Hide startup splash screen smoothly once initial load finishes
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const sp = document.getElementById('splash-screen');
+        if (sp) {
+          sp.classList.add('fade-out');
+          setTimeout(() => { sp.style.display = 'none'; }, 700);
+        }
+      }, 2100);
+    });
+
+    function disableYoutubeCaptions() {
+      if (!ytPlayer) return;
+      try { if (typeof ytPlayer.unloadModule === 'function') { ytPlayer.unloadModule('captions'); ytPlayer.unloadModule('cc'); } } catch (e) {}
+      try { if (typeof ytPlayer.setOption === 'function') { ytPlayer.setOption('captions', 'track', {}); ytPlayer.setOption('cc', 'track', {}); } } catch (e) {}
+    }
+
+    function onYouTubeIframeAPIReady() {
+      ytPlayer = new YT.Player('yt-player', {
+        width: '100%', height: '100%',
+        host: 'https://www.youtube.com',
+        playerVars: {
+          autoplay: 1, controls: 0, rel: 0, modestbranding: 1,
+          iv_load_policy: 3, cc_load_policy: 0, fs: 0, playsinline: 1, enablejsapi: 1,
+          origin: window.location.origin,
+          widget_referrer: window.location.origin
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            try {
+              const ifr = ytPlayer.getIframe && ytPlayer.getIframe();
+              if (ifr) {
+                ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                ifr.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+              }
+            } catch (e) {}
+            disableYoutubeCaptions();
+            if (latestState) applyState(latestState);
+          },
+          onApiChange: () => { disableYoutubeCaptions(); },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              errorRetryCount = 0;
+              errorHandlingVideoId = null;
+              clearTimeout(autoplayWatchdog);
+              document.getElementById('autoplay-unlock').classList.remove('show');
+              disableYoutubeCaptions();
+              setTimeout(disableYoutubeCaptions, 800);
+            }
+            if (e.data === YT.PlayerState.ENDED) onSongEnded();
+          },
+          onError: (e) => {
+            clearTimeout(autoplayWatchdog);
+            document.getElementById('autoplay-unlock').classList.remove('show');
+            if (currentVideoId && errorHandlingVideoId === currentVideoId) return;
+            errorHandlingVideoId = currentVideoId;
+            const code = (e && e.data !== undefined) ? e.data : '?';
+            errorRetryCount += 1;
+            if (errorRetryCount > 3) {
+              errorRetryCount = 0;
+              showToast(`⚠️ Không tìm được bản phát nhúng (mã ${code}) — chuyển bài kế tiếp...`);
+              setTimeout(() => sendControl('next'), 1200);
+            } else {
+              showToast(`🔄 Video lỗi (mã ${code} • ${errorRetryCount}/3) — tự tìm bản Karaoke khác...`);
+              setTimeout(() => sendControl('replace_broken'), 1200);
+            }
+          }
+        }
+      });
+    }
+
+    function unlockAndPlay() {
+      document.getElementById('autoplay-unlock').classList.remove('show');
+      const btn = document.getElementById('lg-tv-activate-btn');
+      if (btn) btn.style.display = 'none';
+      if (ytReady && ytPlayer && latestState && latestState.now_playing) {
+        if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(latestState.volume || 85);
+        ytPlayer.playVideo();
+      }
+    }
+
+    function activateSmartTvSession() {
+      const btn = document.getElementById('lg-tv-activate-btn');
+      if (btn) btn.style.display = 'none';
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          const ctx = new AC();
+          if (ctx.state === 'suspended') ctx.resume();
+        }
+      } catch (e) {}
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          el.requestFullscreen().catch(() => {});
+        } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+      } catch (e) {}
+      unlockAndPlay();
+      showToast('🔊 Đã kích hoạt âm thanh & toàn màn hình cho Smart TV!');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.keyCode === 13) {
+        const btn = document.getElementById('lg-tv-activate-btn');
+        const unlock = document.getElementById('autoplay-unlock');
+        if ((btn && btn.style.display !== 'none') || (unlock && unlock.classList.contains('show'))) {
+          activateSmartTvSession();
+        }
+      }
+    });
+
+    function armAutoplayWatchdog() {
+      clearTimeout(autoplayWatchdog);
+      autoplayWatchdog = setTimeout(() => {
+        if (!ytReady || !ytPlayer || !latestState || !latestState.now_playing || latestState.paused) return;
+        const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+        if (st !== YT.PlayerState.PLAYING) {
+          ytPlayer.playVideo();
+          autoplayWatchdog = setTimeout(() => {
+            if (!ytReady || !ytPlayer || !latestState || !latestState.now_playing || latestState.paused) return;
+            const st2 = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+            if (st2 !== YT.PlayerState.PLAYING) {
+              document.getElementById('autoplay-unlock').classList.add('show');
+            }
+          }, 1200);
+        }
+      }, 1500);
+    }
+
+    function onSongEnded() {
+      if (latestState && latestState.scoring_enabled) {
+        const sc = Math.floor(Math.random() * 6) + 95;
+        document.getElementById('score-num').textContent = sc;
+        document.getElementById('score-comment').textContent =
+          SCORE_COMMENTS[Math.floor(Math.random() * SCORE_COMMENTS.length)];
+        const nxtTitle = (latestState.queue && latestState.queue.length > 0)
+          ? `Bài kế tiếp: ${latestState.queue[0].title}`
+          : "Hết hàng chờ — quay về màn hình chào mừng CuCuPro KaRa";
+        document.getElementById('score-next').textContent = nxtTitle;
+        const ov = document.getElementById('score-overlay');
+        ov.classList.add('show');
+        clearTimeout(scoreTimer);
+        scoreTimer = setTimeout(() => {
+          ov.classList.remove('show');
+          sendControl('next');
+        }, 3800);
+      } else {
+        sendControl('next');
+      }
+    }
+
+    function showToast(msg) {
+      if (!msg) return;
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+
+    function showMarquee(msg) {
+      if (!msg) return;
+      const bar = document.getElementById('marquee-bar');
+      const txt = document.getElementById('marquee-text');
+      bar.classList.remove('show');
+      void bar.offsetWidth;
+      txt.textContent = `✨ ${msg} ✨   •   🎤 CuCuPro KaRa   •   ✨ ${msg} ✨`;
+      bar.classList.add('show');
+      setTimeout(() => bar.classList.remove('show'), 16500);
+    }
+
+    async function loadInfo() {
+      try {
+        if (window.AndroidKtv && typeof window.AndroidKtv.getInfoJson === 'function') {
+          const info = JSON.parse(window.AndroidKtv.getInfoJson());
+          document.getElementById('home-qr-img').src = info.qr_data_url || '';
+          document.getElementById('corner-qr-img').src = info.qr_data_url || '';
+          document.getElementById('home-qr-url').textContent = info.phone_url || '';
+          return;
+        }
+        const res = await fetch('/api/info');
+        const info = await res.json();
+        document.getElementById('home-qr-img').src = info.qr_data_url;
+        document.getElementById('corner-qr-img').src = info.qr_data_url;
+        document.getElementById('home-qr-url').textContent = info.phone_url;
+      } catch (e) {}
+    }
+
+    async function sendControl(action, value) {
+      if (window.AndroidKtv && typeof window.AndroidKtv.postControl === 'function') {
+        try {
+          const valStr = (value === undefined || value === null) ? '' : String(value);
+          const raw = window.AndroidKtv.postControl(String(action), valStr);
+          if (raw && raw !== '{}') {
+            applyState(JSON.parse(raw));
+          } else {
+            setTimeout(pollState, 500);
+          }
+          return;
+        } catch (e) {}
+      }
+      await fetch('/api/control', {
+        method: 'POST', headers: {'Content-Type': 'application/json; charset=utf-8'},
+        body: JSON.stringify({ action, value })
+      });
+      pollState();
+    }
+
+    function adjustVol(delta) {
+      const cur = (latestState && typeof latestState.volume === 'number') ? latestState.volume : 85;
+      sendControl('volume', Math.max(0, Math.min(100, cur + delta)));
+    }
+
+    function applyState(st) {
+      latestState = st;
+      const now = st.now_playing;
+      const q = st.queue || [];
+      const inPlayer = (st.view_mode === 'player') && Boolean(now);
+
+      // Update player queue count badge
+      document.getElementById('tk-count').textContent = `📋 ${q.length} bài chờ`;
+
+      // Toggle Welcome vs Player Screen + pause idle stage canvas during playback
+      document.getElementById('welcome-screen').classList.toggle('hidden', inPlayer);
+      document.getElementById('stage-canvas').classList.toggle('hidden', inPlayer);
+      setStageAnimationActive(!inPlayer);
+      document.getElementById('player-layer').classList.toggle('active', inPlayer);
+      document.getElementById('top-ticker').classList.toggle('visible', inPlayer);
+      document.getElementById('corner-qr').classList.toggle('visible', inPlayer && st.show_qr);
+
+      // Top ticker with requester names
+      if (now) {
+        const reqSuffix = now.requester ? ` (👤 ${now.requester})` : '';
+        document.getElementById('tk-now').textContent = now.title + reqSuffix;
+      } else {
+        document.getElementById('tk-now').textContent = '---';
+      }
+      if (q.length > 0) {
+        const nReq = q[0].requester ? ` (👤 ${q[0].requester})` : '';
+        document.getElementById('tk-next').textContent = q[0].title + nReq;
+      } else {
+        document.getElementById('tk-next').textContent = 'Quét QR chọn bài tiếp...';
+      }
+
+      // Sync YouTube Player
+      if (now && ytReady) {
+        if (currentVideoId !== now.id) {
+          currentVideoId = now.id;
+          errorHandlingVideoId = null;
+          ytPlayer.loadVideoById(now.id);
+          ytPlayer.playVideo();
+          armAutoplayWatchdog();
+        }
+        if (st.command_seq !== lastCommandSeq) {
+          lastCommandSeq = st.command_seq;
+          if (st.last_command === 'replay') {
+            ytPlayer.seekTo(0, true);
+            ytPlayer.playVideo();
+          } else if (st.last_command === 'seek_forward') {
+            const curT = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+            ytPlayer.seekTo(curT + (st.seek_delta || 15), true);
+          }
+        }
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(st.volume);
+        const pState = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+        if (st.paused && pState === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+        else if (!st.paused && pState === YT.PlayerState.PAUSED) ytPlayer.playVideo();
+      } else if (!now && ytReady && currentVideoId) {
+        currentVideoId = null;
+        errorHandlingVideoId = null;
+        clearTimeout(autoplayWatchdog);
+        document.getElementById('autoplay-unlock').classList.remove('show');
+        ytPlayer.stopVideo();
+      }
+
+      // Toast, 38px Marquee & VIP Stage Cheer
+      if (st.last_event && st.last_event !== lastEventText) {
+        lastEventText = st.last_event;
+        showToast(st.last_event);
+      }
+      if (st.marquee_seq !== lastMarqueeSeq && st.marquee_msg) {
+        lastMarqueeSeq = st.marquee_seq;
+        showMarquee(st.marquee_msg);
+      }
+      if (st.reaction_seq !== lastReactionSeq && st.last_reaction) {
+        lastReactionSeq = st.reaction_seq;
+        spawnReactions(st.last_reaction);
+      }
+    }
+
+    function spawnReactions(rx) {
+      const layer = document.getElementById('reaction-layer');
+      const labels = {
+        clap: ['👏', 'VỖ TAY TÁN THƯỞNG'],
+        spark: ['✨', 'GIỌNG CA ĐỈNH CAO'],
+        cheers: ['🥂', 'NÂNG LY CHÚC MỪNG'],
+        heart: ['✨', 'TIẾT MỤC TUYỆT VỜI'],
+        fire: ['✨', 'BÙNG NỔ SÂN KHẤU'],
+        firework: ['🥂', 'CHÚC MỪNG CẢ PHÒNG'],
+      };
+      const [ic, label] = labels[rx.type] || labels.clap;
+
+      const oldGlow = layer.querySelector('.stage-rim-glow');
+      if (oldGlow) oldGlow.remove();
+      const glow = document.createElement('div');
+      glow.className = 'stage-rim-glow';
+      layer.appendChild(glow);
+      setTimeout(() => glow.remove(), 3100);
+
+      const oldBanner = layer.querySelector('.vip-cheer-banner');
+      if (oldBanner) oldBanner.remove();
+      const banner = document.createElement('div');
+      banner.className = 'vip-cheer-banner';
+      const subText = rx.sender ? `Từ ${esc(rx.sender)} • CuCuPro KaRa VIP` : 'CuCuPro KaRa VIP Lounge';
+      banner.innerHTML = `<div class="vip-cheer-main"><span>${ic}</span><span>${label}</span><span>${ic}</span></div><div class="vip-cheer-sub">${subText}</div>`;
+      layer.appendChild(banner);
+      setTimeout(() => banner.remove(), 3500);
+
+      const starGlyphs = ['✦', '★', '✧'];
+      for (let i = 0; i < 28; i++) {
+        const isStar = (i % 2 === 1);
+        const el = document.createElement(isStar ? 'span' : 'div');
+        el.className = isStar ? 'stage-star' : 'stage-orb';
+        if (isStar) {
+          el.textContent = starGlyphs[i % starGlyphs.length];
+          el.style.fontSize = (18 + Math.random() * 12).toFixed(0) + 'px';
+        } else {
+          const sz = (8 + Math.random() * 8).toFixed(1) + 'px';
+          el.style.width = sz;
+          el.style.height = sz;
+        }
+        const leftPct = (i % 2 === 0) ? (1.5 + Math.random() * 23) : (75.5 + Math.random() * 23);
+        el.style.left = leftPct.toFixed(1) + 'vw';
+        el.style.animationDelay = (i * 0.055).toFixed(2) + 's';
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 3600);
+      }
+    }
+
+    async function pollState() {
+      try {
+        if (window.AndroidKtv && typeof window.AndroidKtv.getStateJson === 'function') {
+          const st = JSON.parse(window.AndroidKtv.getStateJson());
+          applyState(st);
+          return;
+        }
+        const res = await fetch('/api/state');
+        const st = await res.json();
+        applyState(st);
+      } catch (e) {}
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    // TV Remote Media Shortcuts (no UI clutter needed)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'MediaPlayPause') {
+        e.preventDefault(); sendControl('toggle_pause');
+      } else if (e.key === 'ArrowRight' || e.key === 'MediaTrackNext') {
+        sendControl('next');
+      } else if (e.key === 'ArrowLeft' || e.key === 'MediaTrackPrevious') {
+        sendControl('replay');
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault(); adjustVol(10);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault(); adjustVol(-10);
+      } else if (e.key.toLowerCase() === 'q') {
+        sendControl('toggle_qr');
+      } else if (e.key.toLowerCase() === 'e') {
+        nextStageTheme();
+      }
+    });
+
+    // =========================================================================
+    // 4 AUTO-CYCLING MODERN VIP STAGE VISUAL EFFECTS (Paused when singing)
+    // =========================================================================
+    const STAGE_THEMES = [
+      { id: 'aurora', name: 'Sóng Nhạc Aurora' },
+      { id: 'spotlight', name: 'Đèn Sân Khấu VIP' },
+      { id: 'spectrum', name: 'Phổ Nhạc LED KTV' },
+      { id: 'galaxy', name: 'Ngân Hà & Sao Băng' },
+    ];
+    let stageThemeIdx = 0;
+    let stageActive = true;
+    let stageRafId = null;
+    let stageT = 0;
+    let stageFade = 1;
+    const canvas = document.getElementById('stage-canvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 1280, ch = 720;
+
+    // Particle pools
+    const dustMotes = Array.from({ length: 42 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 2.8,
+      vy: 0.0004 + Math.random() * 0.0009, vx: (Math.random() - 0.5) * 0.0004,
+      a: 0.25 + Math.random() * 0.55
+    }));
+    const bokehOrbs = Array.from({ length: 28 }, () => ({
+      x: Math.random(), y: Math.random(), r: 8 + Math.random() * 22,
+      vy: 0.0005 + Math.random() * 0.0011, a: 0.12 + Math.random() * 0.28,
+      gold: Math.random() > 0.35
+    }));
+    const stars = Array.from({ length: 85 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.1,
+      ph: Math.random() * Math.PI * 2, sp: 0.02 + Math.random() * 0.04
+    }));
+    const shootingStars = [];
+    const specPeaks = new Array(48).fill(0);
+
+    function resizeStageCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      cw = window.innerWidth;
+      ch = window.innerHeight;
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeStageCanvas);
+    resizeStageCanvas();
+
+    function nextStageTheme() {
+      stageThemeIdx = (stageThemeIdx + 1) % STAGE_THEMES.length;
+      stageFade = 0;
+    }
+    setInterval(() => { if (stageActive) nextStageTheme(); }, 15000);
+
+    function setStageAnimationActive(on) {
+      if (stageActive === on) return;
+      stageActive = on;
+      if (on && !stageRafId) {
+        stageRafId = requestAnimationFrame(renderStageFrame);
+      } else if (!on && stageRafId) {
+        cancelAnimationFrame(stageRafId);
+        stageRafId = null;
+      }
+    }
+
+    function drawAuroraTheme() {
+      const waves = [
+        { amp: 52, freq: 0.0032, spd: 0.020, yBase: ch * 0.72, col: 'rgba(246, 196, 83, 0.26)', glow: '#f6c453' },
+        { amp: 66, freq: 0.0025, spd: -0.015, yBase: ch * 0.56, col: 'rgba(139, 92, 246, 0.28)', glow: '#8b5cf6' },
+        { amp: 44, freq: 0.0040, spd: 0.026, yBase: ch * 0.80, col: 'rgba(34, 211, 238, 0.22)', glow: '#22d3ee' },
+        { amp: 38, freq: 0.0036, spd: -0.022, yBase: ch * 0.28, col: 'rgba(236, 72, 153, 0.16)', glow: '#ec4899' },
+      ];
+      for (const w of waves) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, ch);
+        for (let x = 0; x <= cw; x += 18) {
+          const y = w.yBase + Math.sin(x * w.freq + stageT * w.spd) * w.amp + Math.cos(x * 0.0018 - stageT * 0.012) * 24;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(cw, ch);
+        ctx.closePath();
+        const grd = ctx.createLinearGradient(0, w.yBase - 60, 0, ch);
+        grd.addColorStop(0, w.col);
+        grd.addColorStop(1, 'rgba(6, 7, 13, 0)');
+        ctx.fillStyle = grd;
+        ctx.fill();
+        ctx.strokeStyle = w.glow;
+        ctx.globalAlpha = 0.42 * stageFade;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const m of dustMotes) {
+        m.y -= m.vy; m.x += m.vx;
+        if (m.y < -0.05) m.y = 1.05;
+        if (m.x < 0) m.x = 1; if (m.x > 1) m.x = 0;
+        ctx.beginPath();
+        ctx.arc(m.x * cw, m.y * ch, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 224, 138, ${m.a * stageFade})`;
+        ctx.fill();
+      }
+    }
+
+    function drawSpotlightTheme() {
+      const beams = [
+        { ox: cw * 0.12, ang: 0.42 + Math.sin(stageT * 0.014) * 0.24, col: 'rgba(246, 196, 83, 0.16)' },
+        { ox: cw * 0.88, ang: Math.PI - 0.42 - Math.cos(stageT * 0.012) * 0.24, col: 'rgba(139, 92, 246, 0.18)' },
+        { ox: cw * 0.50, ang: Math.PI * 0.5 + Math.sin(stageT * 0.018) * 0.30, col: 'rgba(34, 211, 238, 0.12)' },
+      ];
+      for (const b of beams) {
+        const len = Math.max(cw, ch) * 1.4;
+        const spread = 0.20;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(b.ox, -20);
+        ctx.lineTo(b.ox + Math.cos(b.ang - spread) * len, Math.sin(b.ang - spread) * len);
+        ctx.lineTo(b.ox + Math.cos(b.ang + spread) * len, Math.sin(b.ang + spread) * len);
+        ctx.closePath();
+        const g = ctx.createRadialGradient(b.ox, 0, 10, b.ox, 0, len * 0.85);
+        g.addColorStop(0, b.col);
+        g.addColorStop(1, 'rgba(6, 7, 13, 0)');
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.restore();
+      }
+      for (const o of bokehOrbs) {
+        o.y -= o.vy;
+        if (o.y < -0.08) { o.y = 1.08; o.x = Math.random(); }
+        ctx.beginPath();
+        ctx.arc(o.x * cw, o.y * ch, o.r, 0, Math.PI * 2);
+        ctx.fillStyle = o.gold ? `rgba(246, 196, 83, ${o.a * stageFade})` : `rgba(167, 139, 250, ${o.a * stageFade})`;
+        ctx.fill();
+      }
+    }
+
+    function drawSpectrumTheme() {
+      // Expanding acoustic rings behind center card
+      for (let k = 0; k < 3; k++) {
+        const prog = ((stageT * 0.006 + k * 0.33) % 1);
+        const rad = 120 + prog * Math.min(cw, ch) * 0.55;
+        ctx.beginPath();
+        ctx.arc(cw * 0.5, ch * 0.53, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(246, 196, 83, ${(1 - prog) * 0.24 * stageFade})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      // 48 pulsing LED spectrum bars along bottom stage edge
+      const bars = 48;
+      const bw = cw / bars;
+      for (let i = 0; i < bars; i++) {
+        const val = 0.25 + 0.55 * Math.abs(Math.sin(stageT * 0.045 + i * 0.28) * Math.cos(stageT * 0.02 + i * 0.12));
+        const bh = val * ch * 0.24;
+        if (bh > specPeaks[i]) specPeaks[i] = bh;
+        else specPeaks[i] = Math.max(0, specPeaks[i] - 0.9);
+        const x = i * bw + 3;
+        const w = Math.max(4, bw - 6);
+        const g = ctx.createLinearGradient(0, ch - bh, 0, ch);
+        g.addColorStop(0, 'rgba(246, 196, 83, 0.85)');
+        g.addColorStop(0.5, 'rgba(34, 211, 238, 0.55)');
+        g.addColorStop(1, 'rgba(139, 92, 246, 0.25)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, ch - bh, w, bh);
+        ctx.fillStyle = 'rgba(255, 224, 138, 0.9)';
+        ctx.fillRect(x, ch - specPeaks[i] - 4, w, 3);
+      }
+    }
+
+    function drawGalaxyTheme() {
+      for (const s of stars) {
+        s.ph += s.sp;
+        const a = (0.25 + 0.65 * (0.5 + 0.5 * Math.sin(s.ph))) * stageFade;
+        ctx.beginPath();
+        ctx.arc(s.x * cw, s.y * ch, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 236, 179, ${a})`;
+        ctx.fill();
+      }
+      if (Math.random() < 0.03 && shootingStars.length < 3) {
+        shootingStars.push({
+          x: Math.random() * cw * 0.75, y: Math.random() * ch * 0.35,
+          vx: 9 + Math.random() * 6, vy: 4 + Math.random() * 3, life: 1
+        });
+      }
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const st = shootingStars[i];
+        st.x += st.vx; st.y += st.vy; st.life -= 0.025;
+        if (st.life <= 0) { shootingStars.splice(i, 1); continue; }
+        const g = ctx.createLinearGradient(st.x, st.y, st.x - st.vx * 8, st.y - st.vy * 8);
+        g.addColorStop(0, `rgba(255, 240, 180, ${st.life * stageFade})`);
+        g.addColorStop(1, 'rgba(246, 196, 83, 0)');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(st.x - st.vx * 8, st.y - st.vy * 8);
+        ctx.stroke();
+      }
+    }
+
+    function renderStageFrame() {
+      if (!stageActive) { stageRafId = null; return; }
+      stageT += 1;
+      if (stageFade < 1) stageFade = Math.min(1, stageFade + 0.035);
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.save();
+      ctx.globalAlpha = stageFade;
+      const tid = STAGE_THEMES[stageThemeIdx].id;
+      if (tid === 'aurora') drawAuroraTheme();
+      else if (tid === 'spotlight') drawSpotlightTheme();
+      else if (tid === 'spectrum') drawSpectrumTheme();
+      else drawGalaxyTheme();
+      ctx.restore();
+      stageRafId = requestAnimationFrame(renderStageFrame);
+    }
+    stageRafId = requestAnimationFrame(renderStageFrame);
+
+    loadInfo();
+    pollState();
+    setInterval(pollState, 1200);
+  </script>
+</body>
+</html>

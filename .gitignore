@@ -1,0 +1,8 @@
+android_project/
+*.apk
+__pycache__/
+*.pyc
+*.pyo
+ktv_data.json.tmp
+Preview_KTV_App.bat
+Rebuild_APK.bat
