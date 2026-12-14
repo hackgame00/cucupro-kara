@@ -139,6 +139,14 @@ CATALOG_QUERIES: Dict[str, str] = {
     "remix": "karaoke remix nhạc sống sôi động beat chuẩn",
     "acoustic": "karaoke acoustic guitar phòng trà beat chuẩn",
     "nhacdo": "karaoke nhạc đỏ cách mạng hào hùng beat chuẩn",
+    # Music listening mode (non-karaoke original songs / MVs / remixes)
+    "music_hot": "nhạc trẻ việt nam hot nhất hiện nay official mv",
+    "music_bolero": "nhạc bolero trữ tình hay nhất ca sĩ hát",
+    "music_nhactre": "nhạc trẻ việt nam mới nhất hay nhất official audio",
+    "music_songca": "song ca nhạc trữ tình bolero hay nhất",
+    "music_remix": "nhạc trẻ remix nonstop sôi động hay nhất",
+    "music_acoustic": "nhạc acoustic chill phòng trà nhẹ nhàng",
+    "music_nhacdo": "nhạc đỏ cách mạng hào hùng ca sĩ hát",
 }
 catalog_cache: Dict[str, Dict[str, Any]] = {}
 catalog_lock = threading.Lock()
@@ -201,7 +209,7 @@ _cursor_seq = 0
 _search_cursors: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
 
 
-def _save_cursor(token: str, api_key: str, client_ver: str, want_medley: bool) -> str:
+def _save_cursor(token: str, api_key: str, client_ver: str, want_medley: bool, auto_karaoke: bool = True) -> str:
     global _cursor_seq
     if not token or not api_key:
         return ""
@@ -213,13 +221,14 @@ def _save_cursor(token: str, api_key: str, client_ver: str, want_medley: bool) -
             "api_key": api_key,
             "client_ver": client_ver or "2.20250101.00.00",
             "want_medley": want_medley,
+            "auto_karaoke": auto_karaoke,
         }
         while len(_search_cursors) > 32:
             _search_cursors.popitem(last=False)
         return cid
 
 
-def _collect_scored_videos(data: Any, want_medley: bool, max_scan: int, limit: int) -> tuple:
+def _collect_scored_videos(data: Any, want_medley: bool, max_scan: int, limit: int, auto_karaoke: bool = True) -> tuple:
     import math
     candidates: List[Dict[str, Any]] = []
     seen = set()
@@ -270,16 +279,24 @@ def _collect_scored_videos(data: Any, want_medley: bool, max_scan: int, limit: i
                         score += 22
                         quality = "HD"
 
-                    if "karaoke" in tl:
-                        score += 20
-                    if any(k in tl for k in ("beat chuẩn", "beat chuan", "beat gốc", "beat goc", "nhạc chuẩn", "âm thanh chuẩn", "studio", "master", "vip", "pro")):
-                        score += 22
-                        if not quality:
-                            quality = "BEAT CHUẨN"
-                    elif "beat" in tl:
-                        score += 10
-                    if any(k in tl for k in ("official mv", "official video", "official music video", "vevo")):
-                        score -= 18
+                    if auto_karaoke:
+                        if "karaoke" in tl:
+                            score += 20
+                        if any(k in tl for k in ("beat chuẩn", "beat chuan", "beat gốc", "beat goc", "nhạc chuẩn", "âm thanh chuẩn", "studio", "master", "vip", "pro")):
+                            score += 22
+                            if not quality:
+                                quality = "BEAT CHUẨN"
+                        elif "beat" in tl:
+                            score += 10
+                        if any(k in tl for k in ("official mv", "official video", "official music video", "vevo")):
+                            score -= 18
+                    else:
+                        if any(k in tl for k in ("official mv", "official video", "official music video", "official audio", "vevo", "lyric", "lyrics", "remix", "nonstop", "acoustic", "live")):
+                            score += 20
+                            if not quality and ("official" in tl or "mv" in tl):
+                                quality = "MV GỐC"
+                        if "karaoke" in tl or "beat chuẩn" in tl or "beat gốc" in tl:
+                            score -= 35
 
                     views = _parse_views(view_txt)
                     if views > 0:
@@ -370,8 +387,8 @@ def search_youtube_page(query: str, auto_karaoke: bool = True, limit: int = 26) 
 
     data = json.loads(m.group(1))
     max_scan = max(limit * 2, 48)
-    items, cont_tok = _collect_scored_videos(data, want_medley, max_scan, limit)
-    next_cursor = _save_cursor(cont_tok, api_key, client_ver, want_medley)
+    items, cont_tok = _collect_scored_videos(data, want_medley, max_scan, limit, auto_karaoke=auto_karaoke)
+    next_cursor = _save_cursor(cont_tok, api_key, client_ver, want_medley, auto_karaoke=auto_karaoke)
     return {"results": items, "next_cursor": next_cursor}
 
 
@@ -412,8 +429,9 @@ def search_youtube_more(cursor_id: str, limit: int = 24) -> Dict[str, Any]:
         data = json.loads(resp.read().decode("utf-8", errors="ignore"))
 
     max_scan = max(limit * 2, 44)
-    items, cont_tok = _collect_scored_videos(data, info["want_medley"], max_scan, limit)
-    next_cursor = _save_cursor(cont_tok, info["api_key"], info["client_ver"], info["want_medley"])
+    ak = info.get("auto_karaoke", True)
+    items, cont_tok = _collect_scored_videos(data, info["want_medley"], max_scan, limit, auto_karaoke=ak)
+    next_cursor = _save_cursor(cont_tok, info["api_key"], info["client_ver"], info["want_medley"], auto_karaoke=ak)
     return {"results": items, "next_cursor": next_cursor}
 
 
@@ -523,7 +541,8 @@ def api_featured():
         if cached and (now - cached["ts"] < 1800) and cached["results"]:
             return jsonify({"ok": True, "cat": cat, "results": cached["results"], "next_cursor": cached.get("next_cursor", "")})
     try:
-        page = search_youtube_page(CATALOG_QUERIES[cat], auto_karaoke=False, limit=24)
+        is_music_cat = cat.startswith("music_")
+        page = search_youtube_page(CATALOG_QUERIES[cat], auto_karaoke=(not is_music_cat), limit=24)
         with catalog_lock:
             catalog_cache[cat] = {"ts": now, "results": page["results"], "next_cursor": page["next_cursor"]}
         return jsonify({"ok": True, "cat": cat, "results": page["results"], "next_cursor": page["next_cursor"]})

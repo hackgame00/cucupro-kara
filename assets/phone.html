@@ -308,6 +308,24 @@
       display: none; flex-direction: column; gap: 8px; padding: 0 12px 10px;
     }
     .search-pinned.open { display: flex; }
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      border-radius: 9px; padding: 7px 8px; font-size: 12.5px; font-weight: 800;
+      transition: all 0.18s ease;
+    }
+    .mode-btn.active.karaoke {
+      background: linear-gradient(135deg, var(--gold), #d98218); color: #111;
+      box-shadow: 0 3px 12px rgba(246,196,83,0.3);
+    }
+    .mode-btn.active.music {
+      background: linear-gradient(135deg, #22d3ee, #6366f1); color: #fff;
+      box-shadow: 0 3px 12px rgba(34,211,238,0.3);
+    }
     .filter-drawer { display: flex; flex-direction: column; gap: 7px; }
     .filter-drawer.collapsed { display: none; }
 
@@ -531,6 +549,10 @@
 
     <!-- Pinned Search Bar & Quick Filters (locked at top when in Thêm Bài tab) -->
     <div class="search-pinned" id="search-pinned">
+      <div class="mode-switch">
+        <button id="mode-btn-karaoke" class="mode-btn active karaoke" onclick="setSearchMode('karaoke')">🎤 Hát Karaoke</button>
+        <button id="mode-btn-music" class="mode-btn music" onclick="setSearchMode('music')">🎵 Nghe Nhạc</button>
+      </div>
       <div class="search-row">
         <span>🔍</span>
         <input id="q-input" type="search" placeholder="Tìm bài hát Karaoke hoặc dán link YouTube..." oninput="onSearchInput()" />
@@ -612,6 +634,8 @@
     let lastSearchStatusSig = "";
     let lastPlaylistSig = "";
     let activeTone = "";
+    let searchMode = (localStorage.getItem('ktv_search_mode') === 'music') ? 'music' : 'karaoke';
+    let lastGenreCat = 'hot';
     let swapMode = false;
     let latestState = null;
     let toastTimer = null;
@@ -802,9 +826,43 @@
       if (sb) sb.scrollTop = 0;
     }
 
+    function applySearchModeUI() {
+      const isMusic = (searchMode === 'music');
+      const bk = document.getElementById('mode-btn-karaoke');
+      const bm = document.getElementById('mode-btn-music');
+      if (bk) bk.classList.toggle('active', !isMusic);
+      if (bm) bm.classList.toggle('active', isMusic);
+      const inp = document.getElementById('q-input');
+      if (inp) {
+        inp.placeholder = isMusic
+          ? 'Tìm bài hát nghe, MV gốc, Remix, Nonstop...'
+          : 'Tìm bài hát Karaoke hoặc dán link YouTube...';
+      }
+      const tc = document.getElementById('tone-chips');
+      if (tc) tc.style.display = isMusic ? 'none' : 'grid';
+    }
+    applySearchModeUI();
+
+    function setSearchMode(mode) {
+      if (mode !== 'karaoke' && mode !== 'music') return;
+      if (searchMode === mode) return;
+      haptic();
+      searchMode = mode;
+      localStorage.setItem('ktv_search_mode', mode);
+      applySearchModeUI();
+      showToast(mode === 'music' ? '🎵 Chế độ Nghe Nhạc (MV / Ca sĩ hát)' : '🎤 Chế độ Hát Karaoke (Beat chuẩn)');
+      const rawQ = document.getElementById('q-input').value.trim();
+      if (rawQ) {
+        doSearch();
+      } else {
+        const activeBtn = document.querySelector('#genre-chips .chip.active');
+        quickGenre(lastGenreCat || 'hot', activeBtn);
+      }
+    }
+
     function openSearchHot() {
       swapMode = false;
-      openSearchPanel('🔍 CHỌN BÀI KARAOKE');
+      openSearchPanel(searchMode === 'music' ? '🎵 CHỌN NHẠC NGHE' : '🔍 CHỌN BÀI KARAOKE');
       if (!searchList.length) {
         quickGenre('hot', document.querySelector('#genre-chips .chip'));
       } else {
@@ -821,12 +879,15 @@
 
     async function quickGenre(cat, btn) {
       swapMode = false;
-      openSearchPanel('🔍 CHỌN BÀI KARAOKE');
+      lastGenreCat = cat;
+      const isMusic = (searchMode === 'music');
+      const apiCat = isMusic ? ('music_' + cat) : cat;
+      openSearchPanel(isMusic ? '🎵 CHỌN NHẠC NGHE' : '🔍 CHỌN BÀI KARAOKE');
       document.querySelectorAll('#genre-chips .chip').forEach(c => c.classList.remove('active'));
       if (btn) btn.classList.add('active');
       document.getElementById('search-results').innerHTML = `<div class="res-msg">⏳ Đang tải bài hát...</div>`;
       try {
-        const res = await fetch('/api/featured?cat=' + encodeURIComponent(cat));
+        const res = await fetch('/api/featured?cat=' + encodeURIComponent(apiCat));
         const data = await res.json();
         searchList = data.results || [];
         nextCursor = data.next_cursor || "";
@@ -871,13 +932,14 @@
       const rawQ = document.getElementById('q-input').value.trim();
       if (!rawQ) { openSearchHot(); return; }
       saveRecentQuery(rawQ);
+      const isMusic = (searchMode === 'music');
       let q = rawQ;
-      if (activeTone && !q.toLowerCase().includes(activeTone)) q = `${q} ${activeTone}`;
-      openSearchPanel('🔍 KẾT QUẢ TÌM KIẾM');
+      if (!isMusic && activeTone && !q.toLowerCase().includes(activeTone)) q = `${q} ${activeTone}`;
+      openSearchPanel(isMusic ? '🎵 KẾT QUẢ NGHE NHẠC' : '🔍 KẾT QUẢ KARAOKE');
       document.querySelectorAll('#genre-chips .chip').forEach(c => c.classList.remove('active'));
       document.getElementById('search-results').innerHTML = `<div class="res-msg">🔎 Đang tìm "${esc(q)}"...</div>`;
       try {
-        const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+        const res = await fetch('/api/search?q=' + encodeURIComponent(q) + '&karaoke=' + (isMusic ? '0' : '1'));
         const data = await res.json();
         searchList = data.results || [];
         nextCursor = data.next_cursor || "";
