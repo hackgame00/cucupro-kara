@@ -463,10 +463,10 @@
     <div id="yt-player"></div>
   </div>
 
-  <!-- Autoplay Unlock Prompt (PC Chrome preview only) -->
+  <!-- Autoplay Unlock Prompt (only if browser truly blocks first playback) -->
   <div id="autoplay-unlock" onclick="unlockAndPlay()">
-    <button class="unlock-btn">▶ BẤM 1 LẦN ĐỂ PHÁT VIDEO & ÂM THANH</button>
-    <div class="unlock-hint">Trình duyệt Chrome trên máy tính yêu cầu bấm chuột 1 lần đầu tiên để cho phép tự phát tiếng. (Khi đóng gói APK lên TV sẽ tự phát luôn không cần bấm!)</div>
+    <button class="unlock-btn">▶ BẤM OK 1 LẦN ĐỂ BẬT TIẾNG &amp; PHÁT NHẠC</button>
+    <div class="unlock-hint">Trình duyệt Smart TV yêu cầu bấm OK 1 lần đầu tiên để mở tiếng cho cả buổi hát.</div>
   </div>
 
   <!-- Top Ticker while Playing -->
@@ -556,6 +556,7 @@
     let toastTimer = null;
     let scoreTimer = null;
     let autoplayWatchdog = null;
+    let sessionAudioUnlocked = false;
 
     const SCORE_COMMENTS = [
       "GIỌNG CA VÀNG! HÁT QUÁ ĐỈNH!",
@@ -615,12 +616,18 @@
           onApiChange: () => { disableYoutubeCaptions(); },
           onStateChange: (e) => {
             if (e.data === YT.PlayerState.PLAYING) {
+              sessionAudioUnlocked = true;
               errorRetryCount = 0;
               errorHandlingVideoId = null;
               clearTimeout(autoplayWatchdog);
               document.getElementById('autoplay-unlock').classList.remove('show');
+              const tvBtn = document.getElementById('lg-tv-activate-btn');
+              if (tvBtn) tvBtn.style.display = 'none';
               disableYoutubeCaptions();
               setTimeout(disableYoutubeCaptions, 800);
+            }
+            if (e.data === YT.PlayerState.BUFFERING) {
+              document.getElementById('autoplay-unlock').classList.remove('show');
             }
             if (e.data === YT.PlayerState.ENDED) onSongEnded();
           },
@@ -645,6 +652,7 @@
     }
 
     function unlockAndPlay() {
+      sessionAudioUnlocked = true;
       document.getElementById('autoplay-unlock').classList.remove('show');
       const btn = document.getElementById('lg-tv-activate-btn');
       if (btn) btn.style.display = 'none';
@@ -656,6 +664,7 @@
     }
 
     function activateSmartTvSession() {
+      sessionAudioUnlocked = true;
       const btn = document.getElementById('lg-tv-activate-btn');
       if (btn) btn.style.display = 'none';
       try {
@@ -692,17 +701,25 @@
       autoplayWatchdog = setTimeout(() => {
         if (!ytReady || !ytPlayer || !latestState || !latestState.now_playing || latestState.paused) return;
         const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
-        if (st !== YT.PlayerState.PLAYING) {
-          ytPlayer.playVideo();
-          autoplayWatchdog = setTimeout(() => {
-            if (!ytReady || !ytPlayer || !latestState || !latestState.now_playing || latestState.paused) return;
-            const st2 = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
-            if (st2 !== YT.PlayerState.PLAYING) {
-              document.getElementById('autoplay-unlock').classList.add('show');
-            }
-          }, 1200);
-        }
-      }, 1500);
+        // Never interrupt if already playing or buffering on Smart TV
+        if (st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING) return;
+        ytPlayer.playVideo();
+        autoplayWatchdog = setTimeout(() => {
+          if (!ytReady || !ytPlayer || !latestState || !latestState.now_playing || latestState.paused) return;
+          const st2 = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+          if (st2 === YT.PlayerState.PLAYING || st2 === YT.PlayerState.BUFFERING) return;
+          if (sessionAudioUnlocked) {
+            // Session already unlocked once: quietly kick playback without showing popup
+            try {
+              if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+              if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(latestState.volume || 85);
+              ytPlayer.playVideo();
+            } catch (e) {}
+            return;
+          }
+          document.getElementById('autoplay-unlock').classList.add('show');
+        }, 3000);
+      }, 2200);
     }
 
     function onSongEnded() {
